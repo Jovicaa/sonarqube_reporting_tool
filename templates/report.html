@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SonarQube Report - {{ project_name | e }}</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --success-color: #2ecc71;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --info-color: #3498db;
+            --dark-color: #2c3e50;
+            --light-color: #ecf0f1;
+            --new-code-color: #8e44ad;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            padding: 30px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .project-title {
+            color: var(--dark-color);
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .timestamp { color: #7f8c8d; font-size: 0.9em; }
+
+        .quality-gate-banner {
+            text-align: center;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .quality-gate-banner.pass {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+        }
+
+        .quality-gate-banner.fail {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .quality-gate-banner h2 { margin: 0; font-size: 2em; }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover { transform: translateY(-5px); }
+        .card.success { border-top: 4px solid var(--success-color); }
+        .card.warning { border-top: 4px solid var(--warning-color); }
+        .card.danger { border-top: 4px solid var(--danger-color); }
+        .card.info { border-top: 4px solid var(--info-color); }
+        .card.new-code { border-top: 4px solid var(--new-code-color); }
+
+        .card h3 {
+            margin-top: 0;
+            color: #555;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value { font-size: 2.5em; font-weight: bold; margin: 10px 0; }
+        .metric-label { color: #7f8c8d; font-size: 0.85em; }
+        .issues-section { margin-top: 40px; }
+
+        .severity-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+            margin-right: 5px;
+        }
+
+        .severity-blocker { background: #e74c3c; }
+        .severity-critical { background: #e67e22; }
+        .severity-major { background: #f1c40f; color: #333; }
+        .severity-minor { background: #3498db; }
+        .severity-info { background: #95a5a6; }
+
+        .type-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+        }
+
+        .type-bug { background: #e74c3c; }
+        .type-vulnerability { background: #9b59b6; }
+        .type-code_smell { background: #1abc9c; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: #f8f9fa; font-weight: 600; }
+        tr:hover { background-color: #f8f9fa; }
+
+        .issue-message {
+            max-width: 350px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* Location styling */
+        .location-cell {
+            white-space: nowrap;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+
+        .line-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: #eef2ff;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 0.85em;
+            font-family: 'Courier New', monospace;
+        }
+
+        .col-info {
+            display: block;
+            font-size: 0.75em;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        .sonar-link {
+            display: inline-block;
+            margin-left: 5px;
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 0.85em;
+        }
+
+        .sonar-link:hover {
+            text-decoration: underline;
+        }
+
+        .file-path {
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.9em;
+        }
+
+        .charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin: 40px 0;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .chart-container h3 { margin-top: 0; color: #555; }
+        .bar-chart { margin-top: 15px; }
+
+        .bar-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .bar-label { width: 80px; font-size: 0.85em; font-weight: 600; }
+
+        .bar-track {
+            flex: 1;
+            height: 24px;
+            background: #f0f0f0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 0 10px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            padding-left: 8px;
+            color: white;
+            font-size: 0.75em;
+            font-weight: bold;
+            min-width: fit-content;
+        }
+
+        .bar-count { font-size: 0.85em; font-weight: bold; width: 40px; text-align: right; }
+
+        .rating-badge {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .rating-a { background: #2ecc71; }
+        .rating-b { background: #27ae60; }
+        .rating-c { background: #f39c12; }
+        .rating-d { background: #e67e22; }
+        .rating-e { background: #e74c3c; }
+
+        .footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+
+        .no-issues {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+
+        .toggle-btn {
+            padding: 10px 24px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.2s ease;
+        }
+
+        .toggle-btn:hover { background: #357abd; }
+        .toggle-btn-container { text-align: center; margin: 15px 0 30px 0; }
+
+        .tab-nav {
+            display: flex;
+            border-bottom: 3px solid #eee;
+            margin-bottom: 30px;
+            gap: 5px;
+        }
+
+        .tab-btn {
+            padding: 12px 30px;
+            border: none;
+            background: #f0f0f0;
+            color: #555;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover { background: #e0e0e0; }
+        .tab-btn.active { background: var(--primary-color); color: white; }
+        .tab-btn.active-new-code { background: var(--new-code-color); color: white; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .new-code-header {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #8e44ad, #9b59b6);
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+
+        .new-code-header h2 { margin: 0; }
+        .new-code-header p { margin: 5px 0 0 0; opacity: 0.9; font-size: 0.9em; }
+
+        .mode-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+            color: white;
+            background: var(--new-code-color);
+        }
+
+        @media (max-width: 768px) {
+            .charts { grid-template-columns: 1fr; }
+            .summary-cards { grid-template-columns: 1fr; }
+            body { padding: 10px; }
+            .container { padding: 15px; }
+            .tab-btn { padding: 10px 15px; font-size: 0.85em; }
+        }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .container { box-shadow: none; }
+            .card:hover { transform: none; }
+            .toggle-btn { display: none; }
+            .tab-nav { display: none; }
+            .tab-content { display: block !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+
+        <!-- Header -->
+        <div class="header">
+            <h1 class="project-title">SonarQube Quality Report</h1>
+            <h2>{{ project_name | e }}</h2>
+            <p class="timestamp">Generated: {{ last_analysis }}</p>
+            <p class="timestamp">Project Key: {{ project_key | e }}</p>
+            {% if report_mode == 'new_code' %}
+                <p><span class="mode-badge">NEW CODE ONLY</span></p>
+            {% elif report_mode == 'both' %}
+                <p><span class="mode-badge" style="background: var(--primary-color);">OVERALL + NEW CODE</span></p>
+            {% endif %}
+        </div>
+
+        <!-- Quality Gate Banner -->
+        <div class="quality-gate-banner {% if summary.quality_gate_status == 'PASS' %}pass{% else %}fail{% endif %}">
+            <h2>
+                Quality Gate: {{ summary.quality_gate_status }}
+            </h2>
+        </div>
+
+        {% if report_mode == 'both' %}
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('overall', this)">&#128202; Overall Code</button>
+            <button class="tab-btn" onclick="switchTab('newcode', this)">&#9889; New Code</button>
+        </div>
+        {% endif %}
+
+
+        <!-- ==================== ISSUE TABLE MACRO ==================== -->
+        {# Reusable macro for issue tables to avoid duplication #}
+        {% macro issue_table(sev_issues, prefix, severity) %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>File</th>
+                        <th>Location</th>
+                        <th>Message</th>
+                        <th>Type</th>
+                        <th>Effort</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for issue in sev_issues %}
+                    <tr class="issue-row-{{ prefix }}-{{ severity | lower }}"
+                        {% if loop.index > 20 %}style="display:none;" data-hidden="true"{% endif %}>
+                        <td class="file-path" title="{{ issue._file_path | e }}">
+                            {{ issue._file_path | e }}
+                        </td>
+                        <td class="location-cell">
+                            <span class="line-badge">{{ issue._location | e }}</span>
+                            {% if issue._columns %}
+                            <span class="col-info">{{ issue._columns | e }}</span>
+                            {% endif %}
+                            {% if issue._sonar_link %}
+                            <a href="{{ issue._sonar_link | e }}" target="_blank" class="sonar-link" title="View in SonarQube">&#128279;</a>
+                            {% endif %}
+                        </td>
+                        <td class="issue-message" title="{{ issue.message | e }}">{{ issue.message[:80] | e }}{% if issue.message | length > 80 %}...{% endif %}</td>
+                        <td><span class="type-badge type-{{ issue.type | lower }}">{{ issue.type | replace('_', ' ') }}</span></td>
+                        <td>{{ issue.get('effort', 'N/A') | e }}</td>
+                        <td>{{ issue.status | e }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if sev_issues | length > 20 %}
+            <div class="toggle-btn-container">
+                <button class="toggle-btn" id="btn-{{ prefix }}-{{ severity | lower }}"
+                    onclick="toggleIssues('{{ prefix }}-{{ severity | lower }}', {{ sev_issues | length }}, '{{ severity }}')">
+                    Show all {{ sev_issues | length }} {{ severity }} issues
+                </button>
+            </div>
+            {% endif %}
+        {% endmacro %}
+
+
+        <!-- ==================== OVERALL CODE TAB ==================== -->
+        {% if report_mode in ['all', 'both'] %}
+        <div id="tab-overall" class="tab-content active">
+
+            <div class="summary-cards">
+                <div class="card danger">
+                    <h3>&#128027; Total Issues</h3>
+                    <div class="metric-value">{{ overall_total_issues }}</div>
+                    <p class="metric-label">Unresolved issues</p>
+                </div>
+                <div class="card {% if metrics.get('coverage', '0') | float >= 80 %}success{% elif metrics.get('coverage', '0') | float >= 50 %}warning{% else %}danger{% endif %}">
+                    <h3>&#128737; Test Coverage</h3>
+                    <div class="metric-value">{{ summary.coverage }}</div>
+                    <p class="metric-label">Line coverage</p>
+                </div>
+                <div class="card {% if metrics.get('duplicated_lines_density', '0') | float <= 5 %}success{% elif metrics.get('duplicated_lines_density', '0') | float <= 15 %}warning{% else %}danger{% endif %}">
+                    <h3>&#128203; Duplication</h3>
+                    <div class="metric-value">{{ summary.duplication }}</div>
+                    <p class="metric-label">Duplicated lines</p>
+                </div>
+                <div class="card info">
+                    <h3>&#128221; Lines of Code</h3>
+                    <div class="metric-value">{{ metrics.get('ncloc', 'N/A') }}</div>
+                    <p class="metric-label">Non-commented lines</p>
+                </div>
+            </div>
+
+            <div class="summary-cards">
+                <div class="card {% if overall_type_counts.BUG > 0 %}danger{% else %}success{% endif %}">
+                    <h3>&#128027; Bugs</h3>
+                    <div class="metric-value">{{ overall_type_counts.BUG }}</div>
+                </div>
+                <div class="card {% if overall_type_counts.VULNERABILITY > 0 %}danger{% else %}success{% endif %}">
+                    <h3>&#128274; Vulnerabilities</h3>
+                    <div class="metric-value">{{ overall_type_counts.VULNERABILITY }}</div>
+                </div>
+                <div class="card {% if overall_type_counts.CODE_SMELL > 20 %}warning{% else %}info{% endif %}">
+                    <h3>&#129514; Code Smells</h3>
+                    <div class="metric-value">{{ overall_type_counts.CODE_SMELL }}</div>
+                </div>
+            </div>
+
+            <div class="charts">
+                <div class="chart-container">
+                    <h3>Issues by Severity</h3>
+                    {% set max_val = [overall_severity_counts.BLOCKER, overall_severity_counts.CRITICAL, overall_severity_counts.MAJOR, overall_severity_counts.MINOR, overall_severity_counts.INFO] | max %}
+                    {% set max_val = max_val if max_val > 0 else 1 %}
+                    <div class="bar-chart">
+                        {% for sev_name, sev_color in [('BLOCKER','#e74c3c'),('CRITICAL','#e67e22'),('MAJOR','#f1c40f'),('MINOR','#3498db'),('INFO','#95a5a6')] %}
+                        <div class="bar-row">
+                            <span class="bar-label">{{ sev_name | capitalize }}</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width: {{ (overall_severity_counts[sev_name] / max_val * 100) | int }}%; background: {{ sev_color }};">
+                                    {% if overall_severity_counts[sev_name] > 0 %}{{ overall_severity_counts[sev_name] }}{% endif %}
+                                </div>
+                            </div>
+                            <span class="bar-count">{{ overall_severity_counts[sev_name] }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>Issues by Type</h3>
+                    {% set max_type = [overall_type_counts.BUG, overall_type_counts.VULNERABILITY, overall_type_counts.CODE_SMELL] | max %}
+                    {% set max_type = max_type if max_type > 0 else 1 %}
+                    <div class="bar-chart">
+                        {% for type_name, type_label, type_color in [('BUG','Bugs','#e74c3c'),('VULNERABILITY','Vulns','#9b59b6'),('CODE_SMELL','Smells','#1abc9c')] %}
+                        <div class="bar-row">
+                            <span class="bar-label">{{ type_label }}</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width: {{ (overall_type_counts[type_name] / max_type * 100) | int }}%; background: {{ type_color }};">
+                                    {% if overall_type_counts[type_name] > 0 %}{{ overall_type_counts[type_name] }}{% endif %}
+                                </div>
+                            </div>
+                            <span class="bar-count">{{ overall_type_counts[type_name] }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>&#128200; Quality Ratings</h3>
+                <table>
+                    <thead><tr><th>Metric</th><th>Rating</th></tr></thead>
+                    <tbody>
+                        {% set rel_val = metrics.get('reliability_rating', '5') | float | round(0) | int %}
+                        {% set rel_letter = 'A' if rel_val == 1 else 'B' if rel_val == 2 else 'C' if rel_val == 3 else 'D' if rel_val == 4 else 'E' %}
+                        <tr><td>Reliability</td><td><span class="rating-badge rating-{{ rel_letter | lower }}">{{ rel_letter }}</span></td></tr>
+
+                        {% set sec_val = metrics.get('security_rating', '5') | float | round(0) | int %}
+                        {% set sec_letter = 'A' if sec_val == 1 else 'B' if sec_val == 2 else 'C' if sec_val == 3 else 'D' if sec_val == 4 else 'E' %}
+                        <tr><td>Security</td><td><span class="rating-badge rating-{{ sec_letter | lower }}">{{ sec_letter }}</span></td></tr>
+
+                        {% set maint_val = metrics.get('sqale_rating', '5') | float | round(0) | int %}
+                        {% set maint_letter = 'A' if maint_val == 1 else 'B' if maint_val == 2 else 'C' if maint_val == 3 else 'D' if maint_val == 4 else 'E' %}
+                        <tr><td>Maintainability</td><td><span class="rating-badge rating-{{ maint_letter | lower }}">{{ maint_letter }}</span></td></tr>
+
+                        <tr>
+                            <td>Security Hotspots</td>
+                            <td>
+                                {% set hotspots = metrics.get('security_hotspots', '0') | int %}
+                                {% if hotspots > 0 %}&#9888;&#65039; {{ hotspots }} — Review Needed
+                                {% else %}&#9989; Clean{% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="issues-section">
+                <h2>&#9888;&#65039; Overall Issues Breakdown</h2>
+                {% set ns = namespace(has_issues=false) %}
+                {% for severity in ['BLOCKER', 'CRITICAL', 'MAJOR', 'MINOR', 'INFO'] %}
+                    {% set sev_issues = overall_issue_categories.get(severity, []) %}
+                    {% if sev_issues %}
+                        {% set ns.has_issues = true %}
+                        <h3>
+                            <span class="severity-badge severity-{{ severity | lower }}">{{ severity }}</span>
+                            {{ sev_issues | length }} Issue{{ 's' if sev_issues | length != 1 else '' }}
+                        </h3>
+                        {{ issue_table(sev_issues, 'overall', severity) }}
+                    {% endif %}
+                {% endfor %}
+                {% if not ns.has_issues %}
+                <div class="no-issues"><p>&#127881; No unresolved issues found!</p></div>
+                {% endif %}
+            </div>
+
+        </div>
+        {% endif %}
+
+
+        <!-- ==================== NEW CODE TAB ==================== -->
+        {% if report_mode in ['new_code', 'both'] %}
+        <div id="tab-newcode" class="tab-content {% if report_mode == 'new_code' %}active{% endif %}">
+
+            <div class="new-code-header">
+                <h2>&#9889; New Code Analysis</h2>
+                {% if new_code_period %}
+                <p>New Code Period: {{ new_code_period.get('type', 'Unknown') | e }}
+                    {% if new_code_period.get('value') %} — {{ new_code_period.get('value') | e }}{% endif %}
+                </p>
+                {% endif %}
+            </div>
+
+            <div class="summary-cards">
+                <div class="card {% if new_code_total_issues > 0 %}danger{% else %}success{% endif %}">
+                    <h3>&#9889; New Code Issues</h3>
+                    <div class="metric-value">{{ new_code_total_issues }}</div>
+                    <p class="metric-label">Issues in new/changed code only</p>
+                </div>
+                <div class="card new-code">
+                    <h3>&#128203; New Lines</h3>
+                    <div class="metric-value">{{ new_code_summary.new_lines }}</div>
+                    <p class="metric-label">New lines of code</p>
+                </div>
+                <div class="card {% if new_code_summary.coverage | replace('%','') | float >= 80 %}success{% elif new_code_summary.coverage | replace('%','') | float >= 50 %}warning{% else %}danger{% endif %}">
+                    <h3>&#128737; New Code Coverage</h3>
+                    <div class="metric-value">{{ new_code_summary.coverage }}</div>
+                    <p class="metric-label">Coverage on new code</p>
+                </div>
+                <div class="card {% if new_code_summary.duplication | replace('%','') | float <= 5 %}success{% elif new_code_summary.duplication | replace('%','') | float <= 15 %}warning{% else %}danger{% endif %}">
+                    <h3>&#128203; New Code Duplication</h3>
+                    <div class="metric-value">{{ new_code_summary.duplication }}</div>
+                    <p class="metric-label">Duplication on new code</p>
+                </div>
+            </div>
+
+            <div class="summary-cards">
+                <div class="card {% if new_code_type_counts.BUG > 0 %}danger{% else %}success{% endif %}">
+                    <h3>&#128027; New Bugs</h3>
+                    <div class="metric-value">{{ new_code_type_counts.BUG }}</div>
+                </div>
+                <div class="card {% if new_code_type_counts.VULNERABILITY > 0 %}danger{% else %}success{% endif %}">
+                    <h3>&#128274; New Vulnerabilities</h3>
+                    <div class="metric-value">{{ new_code_type_counts.VULNERABILITY }}</div>
+                </div>
+                <div class="card {% if new_code_type_counts.CODE_SMELL > 20 %}warning{% else %}info{% endif %}">
+                    <h3>&#129514; New Code Smells</h3>
+                    <div class="metric-value">{{ new_code_type_counts.CODE_SMELL }}</div>
+                </div>
+            </div>
+
+            <div class="charts">
+                <div class="chart-container">
+                    <h3>New Code Issues by Severity</h3>
+                    {% set nc_max = [new_code_severity_counts.BLOCKER, new_code_severity_counts.CRITICAL, new_code_severity_counts.MAJOR, new_code_severity_counts.MINOR, new_code_severity_counts.INFO] | max %}
+                    {% set nc_max = nc_max if nc_max > 0 else 1 %}
+                    <div class="bar-chart">
+                        {% for sev_name, sev_color in [('BLOCKER','#e74c3c'),('CRITICAL','#e67e22'),('MAJOR','#f1c40f'),('MINOR','#3498db'),('INFO','#95a5a6')] %}
+                        <div class="bar-row">
+                            <span class="bar-label">{{ sev_name | capitalize }}</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width: {{ (new_code_severity_counts[sev_name] / nc_max * 100) | int }}%; background: {{ sev_color }};">
+                                    {% if new_code_severity_counts[sev_name] > 0 %}{{ new_code_severity_counts[sev_name] }}{% endif %}
+                                </div>
+                            </div>
+                            <span class="bar-count">{{ new_code_severity_counts[sev_name] }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <h3>New Code Issues by Type</h3>
+                    {% set nc_max_type = [new_code_type_counts.BUG, new_code_type_counts.VULNERABILITY, new_code_type_counts.CODE_SMELL] | max %}
+                    {% set nc_max_type = nc_max_type if nc_max_type > 0 else 1 %}
+                    <div class="bar-chart">
+                        {% for type_name, type_label, type_color in [('BUG','Bugs','#e74c3c'),('VULNERABILITY','Vulns','#9b59b6'),('CODE_SMELL','Smells','#1abc9c')] %}
+                        <div class="bar-row">
+                            <span class="bar-label">{{ type_label }}</span>
+                            <div class="bar-track">
+                                <div class="bar-fill" style="width: {{ (new_code_type_counts[type_name] / nc_max_type * 100) | int }}%; background: {{ type_color }};">
+                                    {% if new_code_type_counts[type_name] > 0 %}{{ new_code_type_counts[type_name] }}{% endif %}
+                                </div>
+                            </div>
+                            <span class="bar-count">{{ new_code_type_counts[type_name] }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>&#128200; New Code Quality Ratings</h3>
+                <table>
+                    <thead><tr><th>Metric</th><th>Rating</th></tr></thead>
+                    <tbody>
+                        {% set nc_rel = new_code_metrics.get('new_reliability_rating', '5') | float | round(0) | int %}
+                        {% set nc_rel_l = 'A' if nc_rel == 1 else 'B' if nc_rel == 2 else 'C' if nc_rel == 3 else 'D' if nc_rel == 4 else 'E' %}
+                        <tr><td>Reliability</td><td><span class="rating-badge rating-{{ nc_rel_l | lower }}">{{ nc_rel_l }}</span></td></tr>
+
+                        {% set nc_sec = new_code_metrics.get('new_security_rating', '5') | float | round(0) | int %}
+                        {% set nc_sec_l = 'A' if nc_sec == 1 else 'B' if nc_sec == 2 else 'C' if nc_sec == 3 else 'D' if nc_sec == 4 else 'E' %}
+                        <tr><td>Security</td><td><span class="rating-badge rating-{{ nc_sec_l | lower }}">{{ nc_sec_l }}</span></td></tr>
+
+                        {% set nc_maint = new_code_metrics.get('new_maintainability_rating', '5') | float | round(0) | int %}
+                        {% set nc_maint_l = 'A' if nc_maint == 1 else 'B' if nc_maint == 2 else 'C' if nc_maint == 3 else 'D' if nc_maint == 4 else 'E' %}
+                        <tr><td>Maintainability</td><td><span class="rating-badge rating-{{ nc_maint_l | lower }}">{{ nc_maint_l }}</span></td></tr>
+
+                        <tr>
+                            <td>Security Hotspots</td>
+                            <td>
+                                {% set nc_hotspots = new_code_metrics.get('new_security_hotspots', '0') | int %}
+                                {% if nc_hotspots > 0 %}&#9888;&#65039; {{ nc_hotspots }} — Review Needed
+                                {% else %}&#9989; Clean{% endif %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="issues-section">
+                <h2>&#9889; New Code Issues Breakdown</h2>
+                {% set nc_ns = namespace(has_issues=false) %}
+                {% for severity in ['BLOCKER', 'CRITICAL', 'MAJOR', 'MINOR', 'INFO'] %}
+                    {% set sev_issues = new_code_issue_categories.get(severity, []) %}
+                    {% if sev_issues %}
+                        {% set nc_ns.has_issues = true %}
+                        <h3>
+                            <span class="severity-badge severity-{{ severity | lower }}">{{ severity }}</span>
+                            {{ sev_issues | length }} Issue{{ 's' if sev_issues | length != 1 else '' }}
+                        </h3>
+                        {{ issue_table(sev_issues, 'newcode', severity) }}
+                    {% endif %}
+                {% endfor %}
+                {% if not nc_ns.has_issues %}
+                <div class="no-issues"><p>&#127881; No new code issues found! Great job!</p></div>
+                {% endif %}
+            </div>
+
+        </div>
+        {% endif %}
+
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Generated by SonarQube Reporter</p>
+            <p>Source: {{ base_url }} &bull; Project: {{ project_key | e }}</p>
+        </div>
+    </div>
+
+    <script>
+        function toggleIssues(key, total, severityLabel) {
+            var rows = document.querySelectorAll('.issue-row-' + key + '[data-hidden]');
+            var btn = document.getElementById('btn-' + key);
+
+            if (!rows.length || !btn) return;
+
+            var isCurrentlyHidden = rows[0].style.display === 'none';
+
+            for (var i = 0; i < rows.length; i++) {
+                rows[i].style.display = isCurrentlyHidden ? '' : 'none';
+            }
+
+            if (isCurrentlyHidden) {
+                btn.textContent = 'Show first 20 only';
+            } else {
+                btn.textContent = 'Show all ' + total + ' ' + severityLabel + ' issues';
+            }
+        }
+
+        function switchTab(tabName, btnElement) {
+            var tabs = document.querySelectorAll('.tab-content');
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].classList.remove('active');
+            }
+
+            var btns = document.querySelectorAll('.tab-btn');
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.remove('active');
+                btns[i].classList.remove('active-new-code');
+            }
+
+            var selectedTab = document.getElementById('tab-' + tabName);
+            if (selectedTab) {
+                selectedTab.classList.add('active');
+            }
+
+            if (tabName === 'newcode') {
+                btnElement.classList.add('active-new-code');
+            } else {
+                btnElement.classList.add('active');
+            }
+        }
+    </script>
+</body>
+</html>

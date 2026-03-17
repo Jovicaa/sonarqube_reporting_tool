@@ -1,0 +1,4 @@
+# Not needed tbh, but still keeping it
+sonarqube:
+  url: "http://localhost:9000"   # Override with SONAR_URL env var
+  token: ""  # Override with SONAR_TOKEN env var

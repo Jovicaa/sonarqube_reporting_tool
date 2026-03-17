@@ -1,0 +1,14 @@
+services:
+  sonarqube-reporter:
+    build: .
+    container_name: sonarqube-reporter
+    environment:
+      - SONAR_URL=${SONAR_URL:?Error: SONAR_URL is not set}
+      - SONAR_TOKEN=${SONAR_TOKEN:?Error: SONAR_TOKEN is not set}
+    volumes:
+      - ./reports:/app/reports
+      - ./config:/app/config
+    command: >
+      python sonarqube_reporter.py
+      --project ${SONAR_PROJECT_KEY:?Error: SONAR_PROJECT_KEY is not set}
+      --config /app/config/config.yaml
