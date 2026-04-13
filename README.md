@@ -15,14 +15,14 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 
 ```
 cd existing_repo
-git remote add origin https://oracleci.lanaco.com/lekicj/sonarqube_reporitng_tool.git
+git remote add origin https://web.location.sonarqube_reporitng_tool.git
 git branch -M main
 git push -uf origin main
 ```
 
 ## Integrate with your tools
 
-* [Set up project integrations](https://oracleci.lanaco.com/lekicj/sonarqube_reporitng_tool/-/settings/integrations)
+* [Set up project integrations]
 
 ## Collaborate with your team
 
