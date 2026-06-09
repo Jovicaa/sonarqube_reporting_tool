@@ -1,93 +1,322 @@
-# sonarqube_reporitng_tool
+# SonarQube Reporting Tool
 
+A tool for generating clear, actionable reports from SonarQube analysis data.
 
+This project is designed to help teams turn SonarQube results into readable reports that are easier to share with developers, team leads, managers, and stakeholders. It focuses on making code quality, issues, vulnerabilities, hotspots, and key project metrics more accessible outside the SonarQube UI.
 
-## Getting started
+## Features
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- Connects to a SonarQube instance using its API.
+- Collects project-level quality data and analysis results.
+- Generates structured reports from SonarQube findings.
+- Helps surface issues such as bugs, vulnerabilities, code smells, and security hotspots.
+- Useful for internal reporting, audit support, delivery reviews, and quality tracking.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+## Use Cases
 
-## Add your files
+This tool is useful when you need to:
 
-* [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- Share SonarQube results with non-technical stakeholders.
+- Export analysis data into a more portable reporting format.
+- Create recurring quality reports for teams or projects.
+- Summarize issues and hotspots outside the SonarQube dashboard.
+- Support compliance, release readiness, or quality gate review workflows.
 
+## How It Works
+
+The tool retrieves data from a SonarQube server through available API endpoints and transforms that data into a report-oriented format.
+
+Depending on how the project is configured, the generated output may include:
+
+- Project metadata
+- Quality gate status
+- Issue summaries
+- Vulnerability summaries
+- Security hotspots
+- Severity breakdowns
+- Rule or category grouping
+- File-level or component-level findings
+- Export-ready report artifacts
+
+## Project Structure
+
+```text
+.
+├── src/                  # Application source code
+├── config/               # Configuration files, if applicable
+├── output/               # Generated reports
+├── tests/                # Test suite
+├── requirements.txt      # Python dependencies (if Python)
+├── package.json          # Node dependencies (if Node.js)
+└── README.md
 ```
-cd existing_repo
-git remote add origin https://web.location.sonarqube_reporitng_tool.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+> Update this section to match the actual repository structure.
 
-* [Set up project integrations]
+## Requirements
 
-## Collaborate with your team
+Before running the tool, make sure you have:
 
-* [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
-
-## Test and Deploy
-
-Use the built-in continuous integration in GitLab.
-
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
-
-***
-
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+- Access to a running SonarQube instance
+- A valid SonarQube token or authentication method
+- Network access to the SonarQube server
+- The required runtime installed for this project (for example Python or Node.js)
 
 ## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+
+Choose the setup instructions that match your stack and keep only the relevant one.
+
+### Option 1: Python
+
+```bash
+git clone https://github.com/Jovicaa/sonarqube_reporting_tool.git
+cd sonarqube_reporting_tool
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Option 2: Node.js
+
+```bash
+git clone https://github.com/Jovicaa/sonarqube_reporting_tool.git
+cd sonarqube_reporting_tool
+npm install
+```
+
+## Configuration
+
+Most SonarQube reporting tools need the following configuration values:
+
+- `SONARQUBE_URL` - Base URL of your SonarQube server
+- `SONARQUBE_TOKEN` - Authentication token
+- `SONARQUBE_PROJECT_KEY` - Target project key
+- `OUTPUT_PATH` - Directory or file path for generated reports
+
+Example `.env` file:
+
+```env
+SONARQUBE_URL=https://sonarqube.example.com
+SONARQUBE_TOKEN=your_token_here
+SONARQUBE_PROJECT_KEY=my_project_key
+OUTPUT_PATH=./output
+```
+
+If this project uses a config file instead of environment variables, document that file here.
 
 ## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+Replace the examples below with the actual command used by this repository.
+
+### Basic usage
+
+```bash
+python main.py
+```
+
+or
+
+```bash
+npm start
+```
+
+### Example with arguments
+
+```bash
+python main.py \
+  --url https://sonarqube.example.com \
+  --token your_token_here \
+  --project my_project_key \
+  --output ./output/report.html
+```
+
+### Example with environment variables
+
+```bash
+export SONARQUBE_URL=https://sonarqube.example.com
+export SONARQUBE_TOKEN=your_token_here
+export SONARQUBE_PROJECT_KEY=my_project_key
+
+python main.py
+```
+
+## Example Output
+
+Depending on the implementation, the tool may generate one or more of the following:
+
+- HTML report
+- JSON export
+- CSV summary
+- Markdown report
+- PDF-ready data or rendered report assets
+
+Example output directory:
+
+```text
+output/
+├── report.html
+├── report.json
+└── summary.csv
+```
+
+## Report Contents
+
+A generated report may include sections such as:
+
+- Project overview
+- Quality gate result
+- Bugs by severity
+- Vulnerabilities by severity
+- Code smells summary
+- Security hotspots
+- New code issues
+- Top affected files
+- Rule/category distribution
+- Actionable remediation overview
+
+## Authentication
+
+This tool should use a SonarQube token instead of hardcoded credentials whenever possible.
+
+### Recommended approach
+
+- Store secrets in environment variables.
+- Do not commit tokens into the repository.
+- Use a `.env` file locally and add it to `.gitignore`.
+- Rotate tokens if they are ever exposed.
+
+## Running Tests
+
+If the project includes tests, document the correct command here.
+
+### Python
+
+```bash
+pytest
+```
+
+### Node.js
+
+```bash
+npm test
+```
+
+## Development
+
+For local development:
+
+1. Clone the repository.
+2. Install dependencies.
+3. Configure your SonarQube connection.
+4. Run the tool against a test project.
+5. Verify generated report output.
+
+Suggested improvements for contributors:
+
+- Add more report formats
+- Improve filtering and aggregation
+- Add better CLI options
+- Add support for multiple projects
+- Improve charts and visual summaries
+- Add automated tests for SonarQube API parsing
+
+## CI/CD
+
+This project can be integrated into CI/CD pipelines to generate reports automatically after analysis runs.
+
+Typical workflow:
+
+1. Run SonarQube scan
+2. Wait for analysis completion
+3. Execute this reporting tool
+4. Publish or archive the generated report
+
+This can be useful for:
+
+- Pull request quality review
+- Release validation
+- Scheduled reporting
+- Audit evidence collection
+
+## Troubleshooting
+
+### Authentication failed
+
+- Verify the SonarQube token is valid.
+- Confirm the token has permission to access the target project.
+- Make sure the SonarQube URL is correct.
+
+### Project not found
+
+- Check the `projectKey` value.
+- Confirm the project exists in SonarQube.
+- Make sure the token has access to that project.
+
+### Empty or incomplete report
+
+- Confirm the project has completed analysis data.
+- Check whether the relevant SonarQube API endpoints return results.
+- Review filters, branch settings, or pagination logic.
+
+### Connection issues
+
+- Verify network access to the SonarQube instance.
+- Check proxy, firewall, and SSL settings if applicable.
+
+## Security Notes
+
+- Never commit secrets, tokens, or internal server URLs unless intended.
+- Prefer environment variables for all sensitive configuration.
+- Review generated reports before sharing externally, especially if they include internal file paths, issue details, or project metadata.
 
 ## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+
+Potential future enhancements:
+
+- Multi-project reporting
+- Historical trend reporting
+- Branch comparison
+- Better dashboard-style output
+- Export to PDF
+- Email delivery
+- Report scheduling
+- Integration with CI tools
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+Contributions are welcome.
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+To contribute:
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add or update tests
+5. Submit a pull request
+
+Please keep changes focused, documented, and consistent with the project structure.
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Add your license here.
+
+This project is licensed under the GNU General Public License v3.0 (GPL-3.0). You may use, modify, and redistribute it for free, but any distributed derivative work must remain under the same license.
+
+## Author
+
+Created and (!)maintained by **Jovica Lekic**.
+
+## Notes
+
+This README is intentionally structured to cover the sections most developers expect in a repository:
+
+- What the project does
+- Why it exists
+- How to install it
+- How to configure it
+- How to run it
+- What it outputs
+- How to contribute
+- How to troubleshoot it
+
+Before publishing, update the placeholders so the commands, file names, runtime, and output examples exactly match the implementation in this repository.
